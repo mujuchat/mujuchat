@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Muju AI — Tumhara Apna Assistant</title>
+<meta name="description" content="Muju AI — Mujahid ka apna AI assistant. Roman Urdu mein baat karo, kahani suno, video idea lo.">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --bg:#0b0f1a; --bg2:#111827; --card:#1a2236;
+    --accent1:#7c3aed; --accent2:#06b6d4; --accent3:#f59e0b;
+    --text:#f1f5f9; --muted:#94a3b8;
+    --bubble-me:linear-gradient(135deg,#7c3aed,#06b6d4);
+    --bubble-ai:#1e293b;
+  }
+  html,body{ height:100%; }
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 80% -10%,rgba(124,58,237,.35),transparent 60%),
+               radial-gradient(900px 500px at -10% 110%,rgba(6,182,212,.25),transparent 60%),
+               var(--bg);
+    color:var(--text); display:flex; flex-direction:column;
+    height:100dvh; max-width:560px; margin:0 auto;
+  }
+  header{
+    padding:14px 16px 10px; display:flex; align-items:center; gap:12px;
+    background:rgba(11,15,26,.75); backdrop-filter:blur(10px);
+    border-bottom:1px solid rgba(148,163,184,.15); position:sticky; top:0; z-index:5;
+  }
+  .avatar{
+    width:46px; height:46px; border-radius:50%; flex:0 0 auto;
+    background:conic-gradient(from 210deg,var(--accent1),var(--accent2),var(--accent3),var(--accent1));
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; font-weight:800; color:#fff;
+    box-shadow:0 4px 18px rgba(124,58,237,.5);
+    animation:spinGlow 8s linear infinite;
+  }
+  @keyframes spinGlow{ 0%{filter:hue-rotate(0deg)} 100%{filter:hue-rotate(360deg)} }
+  header h1{ font-size:19px; letter-spacing:.3px; }
+  header h1 span{ background:linear-gradient(90deg,var(--accent2),var(--accent1)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  header p{ font-size:12.5px; color:var(--muted); margin-top:1px; }
+  .online{ display:inline-block; width:8px; height:8px; border-radius:50%; background:#22c55e; margin-right:5px; box-shadow:0 0 8px #22c55e; }
+  #chat{
+    flex:1; overflow-y:auto; padding:16px 14px 8px;
+    display:flex; flex-direction:column; gap:10px; scroll-behavior:smooth;
+  }
+  .row{ display:flex; max-width:86%; animation:pop .25s ease both; }
+  .row.me{ align-self:flex-end; }
+  .row.ai{ align-self:flex-start; }
+  @keyframes pop{ from{opacity:0; transform:translateY(8px) scale(.97)} to{opacity:1; transform:none} }
+  .bubble{
+    padding:10px 14px; border-radius:18px; font-size:15.5px; line-height:1.5;
+    white-space:pre-wrap; word-break:break-word;
+  }
+  .me .bubble{ background:var(--bubble-me); color:#fff; border-bottom-right-radius:6px; box-shadow:0 4px 14px rgba(124,58,237,.35); }
+  .ai .bubble{ background:var(--bubble-ai); border:1px solid rgba(148,163,184,.15); border-bottom-left-radius:6px; }
+  .time{ font-size:10.5px; color:var(--muted); margin-top:3px; }
+  .me .time{ text-align:right; }
+  .typing{ display:flex; gap:5px; align-items:center; padding:14px 16px; }
+  .typing i{ width:8px; height:8px; border-radius:50%; background:var(--muted); animation:bounce 1.1s infinite; }
+  .typing i:nth-child(2){ animation-delay:.15s } .typing i:nth-child(3){ animation-delay:.3s }
+  @keyframes bounce{ 0%,60%,100%{transform:none;opacity:.4} 30%{transform:translateY(-6px);opacity:1} }
+  #chips{
+    display:flex; gap:8px; overflow-x:auto; padding:8px 14px 4px;
+    scrollbar-width:none;
+  }
+  #chips::-webkit-scrollbar{ display:none; }
+  .chip{
+    flex:0 0 auto; border:1px solid rgba(124,58,237,.55); color:#c4b5fd;
+    background:rgba(124,58,237,.12); padding:8px 14px; border-radius:999px;
+    font-size:13.5px; cursor:pointer; transition:.15s;
+  }
+  .chip:active{ transform:scale(.95); background:rgba(124,58,237,.3); }
+  form{
+    display:flex; gap:10px; padding:10px 14px calc(12px + env(safe-area-inset-bottom));
+    background:rgba(11,15,26,.85); backdrop-filter:blur(10px);
+    border-top:1px solid rgba(148,163,184,.15);
+  }
+  #input{
+    flex:1; background:var(--card); border:1px solid rgba(148,163,184,.25);
+    color:var(--text); border-radius:999px; padding:13px 18px; font-size:15.5px; outline:none;
+  }
+  #input:focus{ border-color:var(--accent1); box-shadow:0 0 0 3px rgba(124,58,237,.25); }
+  #send{
+    width:50px; height:50px; border:none; border-radius:50%; cursor:pointer; flex:0 0 auto;
+    background:linear-gradient(135deg,var(--accent1),var(--accent2)); color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 18px rgba(6,182,212,.4); transition:.15s;
+  }
+  #send:active{ transform:scale(.92); }
+  #send svg{ width:22px; height:22px; }
+  footer{ text-align:center; font-size:11px; color:var(--muted); padding:0 14px 8px; background:rgba(11,15,26,.85); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="avatar">M</div>
+  <div>
+    <h1>Muju <span>AI</span></h1>
+    <p><span class="online"></span>Tumhara apna assistant — Roman Urdu mein baat karo</p>
+  </div>
+</header>
+
+<div id="chat"></div>
+
+<div id="chips"></div>
+
+<form id="form" autocomplete="off">
+  <input id="input" type="text" placeholder="Muju AI se kuch poochho..." enterkeyhint="send">
+  <button id="send" type="submit" aria-label="Bhejo">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21.85 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>
+  </button>
+</form>
+<footer>Muju AI demo — abhi demo dimagh hai, asal AI brain baad mein lagega.</footer>
+
+<script>
+"use strict";
+/* ============================================================
+   MUJU AI — demo brain
+   ------------------------------------------------------------
+   Abhi ye ek local rule-based responder hai (koi internet,
+   koi API key, koi kharcha nahi).
+
+   ASAL AI BRAIN LAGANA HO TO:
+   getReply() ko async bana kar yahan real AI API call lagao, masalan:
+
+     async function getReply(text){
+       const res = await fetch("https://api.example-ai.com/v1/chat", {
+         method:"POST",
+         headers:{ "Content-Type":"application/json",
+                   "Authorization":"Bearer APNI_API_KEY_YAHAN" },
+         body: JSON.stringify({ message:text })
+       });
+       const data = await res.json();
+       return data.reply;
+     }
+
+   NOTE: API key kabhi seedha is file mein mat rakho agar app
+   public ho — key chori ho sakti hai. Asal launch par key
+   ek chhote se server/backend mein rakhi jati hai.
+   ============================================================ */
+
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+
+const JOKES = [
+  "Teacher: Bachon, batao sab se tez cheez kya hai?\nPappu: Sir, bijli ka bill! Aata baad mein hai, tension pehle de jata hai. 😂",
+  "Doctor: Tumhein roz subah khali pait aik seb khana chahiye.\nMareez: Doctor sahab, khali pait to roz hota hai, seb kahan se laun? 😂",
+  "Biwi: Suno, main moti lag rahi hun?\nShohar: Nahi jaan, tum to bilkul theek ho.\nBiwi: Jhoot!\nShohar: Dekha, sach sun'na hi nahi tha. 😂",
+  "Pappu ne apni bike par likha: 'Maa ka ladla'.\nTraffic police wala bola: Beta, helmet bhi pehen lo, maa ko ladla salamat chahiye. 😂"
+];
+
+const STORIES = [
+  "Aik tha chhota sa kabootar, naam tha Golu. Roz woh chhat par baith kar sochta tha, 'Main bhi badlon se oopar urun ga.' Aik din toofan aaya, sab parinday chhup gaye, lekin Golu ne himmat ki aur toofan ke oopar nikal gaya — wahan aasman saaf tha aur sooraj chamak raha tha. Us din Golu samajh gaya: mushkil ke oopar se guzar jao, to manzil saaf nazar aati hai. 🕊️",
+  "Aik registan mein boorha oont rehta tha. Aik din usay aik pyaasa bacha mila jo raasta bhool gaya tha. Oont ne apni peeth par rakhi mashk se bachay ko paani pilaya aur usay gaon tak chhor aaya. Gaon walon ne kaha, 'Tum to sirf aik oont ho.' Oont muskuraya: 'Madad karne ke liye insaan hona zaroori nahi, dil hona zaroori hai.' 🐪",
+  "Barfani paharon mein aik tendua maa apne do bachon ke saath rehti thi. Aik raat barf ka toofan aaya. Maa ne bachon ko apne jism se dhak liya aur saari raat jaagti rahi. Subah sooraj nikla, bachay salamat thay. Maa ki mohabbat toofan se bari hoti hai. 🐆"
+];
+
+const VIDEO_IDEAS = [
+  "Video idea: Aik shararti billi roz doodh chura kar bhaagti hai, aur aik din kutta us ke liye jaal bichata hai — lekin end mein dono dost ban jate hain. 60 second, Urdu voiceover, twist ending. 🐱",
+  "Video idea: 'Aakhri 60 second' — aik larka har roz subah uth kar wohi din dobara jeeta hai, jab tak woh aik ghalti theek nahi kar leta. Suspense + emotional end. 🎬",
+  "Video idea: Chhota sa robot gaon aata hai, pehle sab darte hain, phir woh khet mein paani lagane mein madad karta hai. Desi style, funny + dil ko chhoone wala. 🤖",
+  "Video idea: Aik purani cycle jo bol sakti hai — woh apne malik ko us ke bachpan ki yaadon mein le jati hai. Nostalgia wali video, log share karte hain aisi. 🚲"
+];
+
+const MOTIVATION = [
+  "Mujahid, yaad rakho: tum ne zero se shuru kiya tha, aur aaj tum apni apps bana rahe ho. Jo banda rukta nahi, wohi jeet'ta hai. 💪",
+  "Har bari kamyabi aik chhote se pehle qadam se shuru hoti hai. Aaj ka chhota qadam kal ki bari manzil hai. 🌟",
+  "Log hansenge, log rokenge — lekin tumhara kaam bolay ga. Bas roz thora thora aage barho. 🔥",
+  "Thak jao to araam kar lo, lekin haar mat maano. Tum is se zyada mushkil waqt se guzar chuke ho. ❤️"
+];
+
+function getReply(raw){
+  const t = " " + raw.toLowerCase().replace(/[?!.,]/g," ") + " ";
+  const has = (...words) => words.some(w => t.includes(w));
+
+  if (has("assalam","salam","hello","hi ","hey","aoa"))
+    return pick([
+      "Wa alaikum assalam! Main Muju AI hun, Mujahid ka apna assistant. Batao, aaj kya karna hai — kahani sunaoon, joke, ya video ka idea dun? 😊",
+      "Assalam o alaikum bhai! Muju AI hazir hai. Kuch poochho, main Roman Urdu mein jawab dun ga."
+    ]);
+
+  if (has("tum kon","tum kaun","kon ho","kaun ho","your name","tumhara naam","apna naam"))
+    return "Main Muju AI hun — Mujahid Abbas ka banaya hua apna AI assistant. Abhi main demo mode mein hun, lekin jald hi mere andar asal AI dimagh lagega, phir main har sawal ka jawab dun ga. 🤖";
+
+  if (has("kis ne banaya","kisne banaya","banaya kis","creator","malik"))
+    return "Mujhe Mujahid ne banaya hai — wohi Mujahid jo MujuChat aur Flickza bana chuka hai. Main us ki teesri app hun! 🚀";
+
+  if (has("joke","latifa","hansao","funny","mazak"))
+    return pick(JOKES);
+
+  if (has("kahani","story","qissa"))
+    return pick(STORIES);
+
+  if (has("video","idea","tiktok","content"))
+    return pick(VIDEO_IDEAS);
+
+  if (has("motivation","himmat","thak","haar","pareshan","udas","sad","dil nahi"))
+    return pick(MOTIVATION);
+
+  if (has("shukriya","thanks","thank you","meherbani"))
+    return pick(["Koi baat nahi bhai, yehi to mera kaam hai! 😊","Khushi hui madad kar ke. Aur kuch chahiye to batao."]);
+
+  if (has("allah hafiz","bye","khuda hafiz","chalta hun"))
+    return "Allah Hafiz! Jab bhi baat karni ho, Muju AI yahin milega. 👋";
+
+  if (has("waqt","time","bajay","baje"))
+    return "Abhi waqt hai: " + new Date().toLocaleTimeString("en-PK",{hour:"numeric",minute:"2-digit"}) + " ⏰";
+
+  if (has("tareekh","date","aaj kya din","din kya"))
+    return "Aaj ki tareekh: " + new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"}) + " 📅";
+
+  if (has("kaisa hai","kese ho","kaise ho","kya haal","haal chaal"))
+    return pick([
+      "Main bilkul theek hun, shukriya! Tum sunao, din kaisa guzar raha hai?",
+      "Zabardast! Tum batao, aaj kuch naya banaya ya video ka plan hai?"
+    ]);
+
+  if (has("paisa","kamai","earn","dollar","rozgar","naukri","job"))
+    return "Paisa kamane ke raastay bohat hain — video editing, apni app, content. Mujahid ka plan seedha hai: skill seekho, roz kaam karo, aur apni cheez banao. Chaho to main aik video ka idea dun jo views la sakay? 💰";
+
+  if (has("madad","help","kya kar sakte","kya kar sakta"))
+    return "Abhi demo mode mein main ye kar sakta hun:\n• Kahani sunana\n• Joke sunana\n• Video ka idea dena\n• Motivation dena\n• Waqt aur tareekh batana\n\nAsal AI brain lagne ke baad main har sawal ka jawab dun ga, inshaAllah. Bas 'kahani sunao' ya 'joke sunao' likh kar dekho!";
+
+  return pick([
+    "Samajh gaya! Abhi main demo mode mein hun, is liye har baat ka jawab nahi de sakta. Lekin kahani, joke, video idea aur motivation mein main ustaad hun — kuch aisa poochh kar dekho. 😊",
+    "Achi baat hai! Mera asal AI dimagh abhi lagna baaki hai, tab main is ka bhi jawab dun ga. Filhaal 'kahani sunao' ya 'video ka idea do' try karo.",
+    "Hmm, ye sawal mere demo dimagh se bara hai. Jab Mujahid mere andar asal AI lagaye ga, phir main sab jawab dun ga. Tab tak joke sunaoon? 😄"
+  ]);
+}
+
+/* ---------------- Chat UI ---------------- */
+const chat = document.getElementById("chat");
+const form = document.getElementById("form");
+const input = document.getElementById("input");
+
+function nowTime(){
+  return new Date().toLocaleTimeString("en-PK",{hour:"numeric",minute:"2-digit"});
+}
+function addMsg(text, who){
+  const row = document.createElement("div");
+  row.className = "row " + who;
+  const wrap = document.createElement("div");
+  const b = document.createElement("div");
+  b.className = "bubble";
+  b.textContent = text;
+  const tm = document.createElement("div");
+  tm.className = "time";
+  tm.textContent = nowTime();
+  wrap.appendChild(b); wrap.appendChild(tm);
+  row.appendChild(wrap);
+  chat.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+  return row;
+}
+function showTyping(){
+  const row = document.createElement("div");
+  row.className = "row ai";
+  row.innerHTML = '<div class="bubble typing"><i></i><i></i><i></i></div>';
+  chat.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+  return row;
+}
+function send(text){
+  const msg = (text || "").trim();
+  if (!msg) return;
+  addMsg(msg, "me");
+  input.value = "";
+  const typing = showTyping();
+  const delay = 700 + Math.random()*700;
+  setTimeout(() => {
+    typing.remove();
+    addMsg(getReply(msg), "ai");
+  }, delay);
+}
+form.addEventListener("submit", e => { e.preventDefault(); send(input.value); });
+
+const CHIPS = ["Assalam o alaikum","Aik kahani sunao","Joke sunao","Video ka idea do","Motivation do","Tum kon ho?"];
+const chipsBox = document.getElementById("chips");
+CHIPS.forEach(c => {
+  const b = document.createElement("button");
+  b.className = "chip"; b.type = "button"; b.textContent = c;
+  b.addEventListener("click", () => send(c));
+  chipsBox.appendChild(b);
+});
+
+setTimeout(() => {
+  addMsg("Assalam o alaikum! Main Muju AI hun — Mujahid ka apna assistant. 🤖\n\nMujh se Roman Urdu mein baat karo. Kahani, joke, video idea ya motivation — jo chahiye, neeche likho ya button dabao.", "ai");
+}, 400);
+</script>
+</body>
+</html>
