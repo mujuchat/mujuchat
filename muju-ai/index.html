@@ -118,29 +118,23 @@
 <script>
 "use strict";
 /* ============================================================
-   MUJU AI — demo brain
+   MUJU AI — asal AI brain ka connection
    ------------------------------------------------------------
-   Abhi ye ek local rule-based responder hai (koi internet,
-   koi API key, koi kharcha nahi).
+   Neeche wali line mein backend (Cloudflare Worker) ka URL
+   likhna hai, jab woh deploy ho jaye. Masalan:
+     const MUJU_AI_BACKEND_URL =
+       "https://muju-ai-backend.<subdomain>.workers.dev/chat";
 
-   ASAL AI BRAIN LAGANA HO TO:
-   getReply() ko async bana kar yahan real AI API call lagao, masalan:
+   Jab tak ye khaali ("") hai, app demo brain se jawab degi —
+   bilkul pehle ki tarah. Backend lagne ke baad bhi agar woh
+   band ho ya free quota khatam ho jaye, app khud demo brain
+   par wapas aa jayegi. App kabhi tootti nahi.
 
-     async function getReply(text){
-       const res = await fetch("https://api.example-ai.com/v1/chat", {
-         method:"POST",
-         headers:{ "Content-Type":"application/json",
-                   "Authorization":"Bearer APNI_API_KEY_YAHAN" },
-         body: JSON.stringify({ message:text })
-       });
-       const data = await res.json();
-       return data.reply;
-     }
-
-   NOTE: API key kabhi seedha is file mein mat rakho agar app
-   public ho — key chori ho sakti hai. Asal launch par key
-   ek chhote se server/backend mein rakhi jati hai.
+   API KEY IS FILE MEIN KABHI MAT LIKHO. Key sirf backend
+   (worker/) mein secret ke tor par rehti hai. Tafseel:
+   worker/README.md aur API_KEY_GUIDE.md
    ============================================================ */
+const MUJU_AI_BACKEND_URL = "";   // <-- backend deploy ho to URL yahan likho
 
 const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 
@@ -171,7 +165,9 @@ const MOTIVATION = [
   "Thak jao to araam kar lo, lekin haar mat maano. Tum is se zyada mushkil waqt se guzar chuke ho. ❤️"
 ];
 
-function getReply(raw){
+/* Demo brain — tayyar jawabon wala local responder.
+   Backend na ho / band ho to yehi jawab deta hai. */
+function demoReply(raw){
   const t = " " + raw.toLowerCase().replace(/[?!.,]/g," ") + " ";
   const has = (...words) => words.some(w => t.includes(w));
 
@@ -230,6 +226,37 @@ function getReply(raw){
   ]);
 }
 
+/* ---------------- Asal AI (backend) + fallback ---------------- */
+const chatHistory = [];   // pichli guftagu, backend ko context ke liye
+
+async function getReply(text){
+  if (MUJU_AI_BACKEND_URL) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 20000);
+      const res = await fetch(MUJU_AI_BACKEND_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, history: chatHistory.slice(-10) }),
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data.reply === "string" && data.reply.trim()) {
+          chatHistory.push({ role: "user", text });
+          chatHistory.push({ role: "model", text: data.reply });
+          return data.reply;
+        }
+      }
+      // Backend ne error diya (quota khatam / key set nahi) — demo par wapas
+    } catch (e) {
+      // Backend tak pahuncha nahi gaya — demo par wapas
+    }
+  }
+  return demoReply(text);
+}
+
 /* ---------------- Chat UI ---------------- */
 const chat = document.getElementById("chat");
 const form = document.getElementById("form");
@@ -262,17 +289,26 @@ function showTyping(){
   chat.scrollTop = chat.scrollHeight;
   return row;
 }
-function send(text){
+async function send(text){
   const msg = (text || "").trim();
   if (!msg) return;
   addMsg(msg, "me");
   input.value = "";
   const typing = showTyping();
-  const delay = 700 + Math.random()*700;
+  const started = Date.now();
+  let reply;
+  try {
+    reply = await getReply(msg);
+  } catch (e) {
+    reply = demoReply(msg);
+  }
+  // Typing indicator kam az kam thodi dair dikhe, taake jawab
+  // achanak na tapke (demo mode mein yehi purana andaaz hai)
+  const wait = Math.max(0, 700 - (Date.now() - started));
   setTimeout(() => {
     typing.remove();
-    addMsg(getReply(msg), "ai");
-  }, delay);
+    addMsg(reply, "ai");
+  }, wait);
 }
 form.addEventListener("submit", e => { e.preventDefault(); send(input.value); });
 
